@@ -12,7 +12,7 @@ test.each([[null], ['text'], [[]], [{}]])('%j gives the defaults', raw => expect
 test('one bad value does not spoil the rest', () => {
   const c = parseConfig({ header: 'Vinyl', colors: { primary: 'nvay', secondary: '#112233' } })
   expect(c.header).toBe('Vinyl')
-  expect(c.colors).toEqual({ primary: DEFAULT_CONFIG.colors.primary, secondary: '#112233' })
+  expect(c.colors).toEqual({ ...DEFAULT_CONFIG.colors, secondary: '#112233' })
 })
 
 test('a font must be offered and bundled', () => {
@@ -47,10 +47,29 @@ test('applies the theme as CSS variables', () => {
   const root = document.createElement('div')
   applyTheme(DEFAULT_CONFIG, root)
   const get = (name: string) => root.style.getPropertyValue(name)
-  expect(get('--color-primary')).toBe('#1F2A44')
-  expect(get('--color-secondary')).toBe('#D9822B')
-  expect(get('--text-primary')).toBe('#1A1A1A')
-  expect(get('--text-secondary')).toBe('#FFFFFF')
+  expect(get('--color-primary')).toBe(DEFAULT_CONFIG.colors.primary)
+  expect(get('--color-secondary')).toBe(DEFAULT_CONFIG.colors.secondary)
+  expect(get('--text-primary')).toBe(DEFAULT_CONFIG.fontColors.primary)
+  expect(get('--text-secondary')).toBe(DEFAULT_CONFIG.fontColors.secondary)
   expect(get('--font-primary')).toContain('Inter')
   expect(get('--font-secondary')).toContain('Oswald')
+})
+
+test.each(['Righteous', 'DM Sans', 'Anton', 'Work Sans', 'Abril Fatface', 'Lora', 'Nunito', 'Shrikhand'])('%s can be chosen', font => {
+  expect(DEFAULT_CONFIG.fontOptions).toContain(font)
+  expect(parseConfig({ fonts: { primary: font, secondary: font } }).fonts).toEqual({ primary: font, secondary: font })
+})
+
+test('the background color can be set, and a bad one uses the default', () => {
+  expect(parseConfig({}).colors.background).toBe(DEFAULT_CONFIG.colors.background)
+  expect(parseConfig({ colors: { background: '#101020' } }).colors.background).toBe('#101020')
+  expect(parseConfig({ colors: { background: 'black' } }).colors.background).toBe(DEFAULT_CONFIG.colors.background)
+})
+
+test('the background reaches the page and the phone status bar', () => {
+  document.head.innerHTML = '<meta name="theme-color" content="#FAF8F5">'
+  const root = document.createElement('div')
+  applyTheme(parseConfig({ colors: { background: '#101020' } }), root)
+  expect(root.style.getPropertyValue('--page')).toBe('#101020')
+  expect(document.querySelector('meta[name=theme-color]')).toHaveAttribute('content', '#101020')
 })

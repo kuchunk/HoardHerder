@@ -5,7 +5,7 @@ export interface AppConfig {
   header: string
   subHeader: string
   description: string
-  colors: { primary: string; secondary: string }
+  colors: { primary: string; secondary: string; background: string }
   fontColors: { primary: string; secondary: string }
   fontOptions: string[]
   fonts: { primary: string; secondary: string }
@@ -15,9 +15,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   header: 'Hoard Herder',
   subHeader: 'My vinyl collection',
   description: '',
-  colors: { primary: '#1F2A44', secondary: '#D9822B' },
-  fontColors: { primary: '#1A1A1A', secondary: '#FFFFFF' },
-  fontOptions: ['System', 'Inter', 'Oswald', 'Merriweather', 'Bebas Neue'],
+  colors: { primary: '#12057E', secondary: '#FF00A7', background: '#0B0633' },
+  fontColors: { primary: '#FFF400', secondary: '#FFFFFF' },
+  fontOptions: ['System', 'Inter', 'Oswald', 'Merriweather', 'Bebas Neue', 'Righteous', 'DM Sans', 'Anton', 'Work Sans', 'Abril Fatface', 'Lora', 'Nunito', 'Shrikhand'],
   fonts: { primary: 'Inter', secondary: 'Oswald' },
 }
 
@@ -46,6 +46,8 @@ export function parseConfig(raw: unknown): AppConfig {
     return { primary: pick('primary'), secondary: pick('secondary') }
   }
   const isColor = (v: string) => /^#[0-9a-f]{6}$/i.test(v)
+  const given = isObject(source.colors) ? source.colors.background : undefined
+  const background = typeof given === 'string' && isColor(given) ? given : d.colors.background
   const offered = Array.isArray(source.fontOptions)
     ? source.fontOptions.filter((v): v is string => typeof v === 'string' && Object.hasOwn(FONT_STACKS, v))
     : []
@@ -54,7 +56,7 @@ export function parseConfig(raw: unknown): AppConfig {
     header: text('header'),
     subHeader: text('subHeader'),
     description: text('description'),
-    colors: pair('colors', isColor),
+    colors: { ...pair('colors', isColor), background },
     fontColors: pair('fontColors', isColor),
     fontOptions,
     fonts: pair('fonts', v => fontOptions.includes(v)),

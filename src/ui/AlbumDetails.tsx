@@ -13,6 +13,11 @@ interface Props {
   onClose(): void
 }
 
+/** A search, because the collection holds no video addresses. */
+function youtubeSearch(album: Album): string {
+  return `https://www.youtube.com/results?${new URLSearchParams({ search_query: `${album.artist} ${album.title}` })}`
+}
+
 export function AlbumDetails({ album, store, revision, onEdit, onDelete, onClose }: Props) {
   const [step, setStep] = useState<'view' | 'confirm' | 'deleting' | 'failed'>('view')
   const rows = [
@@ -46,6 +51,9 @@ export function AlbumDetails({ album, store, revision, onEdit, onDelete, onClose
           </div>
         ))}
       </dl>
+      <a className="secondary link-button" href={youtubeSearch(album)} target="_blank" rel="noopener noreferrer">
+        Find on YouTube
+      </a>
       {step === 'failed' && <p role="alert">Couldn't delete this album. It is still in your collection.</p>}
       {step === 'view' || step === 'failed' ? (
         <div className="actions">

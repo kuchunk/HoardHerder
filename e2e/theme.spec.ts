@@ -1,0 +1,65 @@
+import { expect, test, type Page } from '@playwright/test'
+import { importSample, serveCovers } from './helpers'
+
+/** Lowest contrast between each element's text and what is painted behind it. */
+const contrast = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll(all => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const rgba = (color: string) => {
+      context.clearRect(0, 0, 1, 1)
+      context.fillStyle = color
+      context.fillRect(0, 0, 1, 1)
+      return [...context.getImageData(0, 0, 1, 1).data]
+    }
+    const light = (color: string) => {
+      const [r, g, b] = rgba(color).map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const behind = (el: Element | null): string => {
+      if (!el) return 'white'
+      const color = getComputedStyle(el).backgroundColor
+      return rgba(color)[3] === 255 ? color : behind(el.parentElement)
+    }
+    return Math.min(
+      ...all.map(el => {
+        const [a, b] = [light(getComputedStyle(el).color), light(behind(el))]
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      }),
+    )
+  })
+
+test('the title uses the secondary color, and the built-in theme is readable', async ({ context, page }) => {
+  const color = (selector: string) => page.locator(selector).evaluate(el => getComputedStyle(el).color)
+  await context.route('**/app.config.json', route => route.fulfill({ json: { colors: { secondary: '#00ff00' }, fontColors: { primary: '#fff400', secondary: '#ffffff' } } }))
+  await page.goto('')
+  await expect.poll(() => color('h1')).toBe('rgb(0, 255, 0)')
+  expect(await color('.sub-header')).toBe('rgb(255, 244, 0)')
+
+  await context.unroute('**/app.config.json')
+  await context.route('**/app.config.json', route => route.fulfill({ json: {} }))
+  await page.goto('')
+  await expect.poll(() => color('h1')).not.toBe('rgb(0, 255, 0)')
+  for (const selector of ['h1', '.sub-header', '.primary']) expect(await contrast(page, selector), selector).toBeGreaterThan(4.5)
+})
+
+test('light text on a dark background is readable everywhere', async ({ context, page }) => {
+  await serveCovers(context)
+  await context.route('**/app.config.json', route =>
+    route.fulfill({
+      json: {
+        colors: { primary: '#12057e', secondary: '#ff00a7', background: '#101020' },
+        fontColors: { primary: '#ffffff', secondary: '#ffffff' },
+      },
+    }),
+  )
+  await page.goto('')
+  await importSample(page)
+  const readable = async (selector: string) => expect(await contrast(page, selector), selector).toBeGreaterThan(4.5)
+  for (const selector of ['h1', 'input[type=search]', '.cover-title', '.artist-header']) await readable(selector)
+  await page.getByRole('tab', { name: 'List' }).click()
+  await page.getByRole('button', { name: /^Night Bus/ }).click()
+  await readable('.rows button')
+  await page.getByRole('button', { name: 'Add album' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  for (const selector of ['.field input', '.field select', '.field textarea', '.error', '.actions .secondary']) await readable(selector)
+})

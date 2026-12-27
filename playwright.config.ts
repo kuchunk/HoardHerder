@@ -9,12 +9,12 @@ export default defineConfig({
   webServer: {
     command: 'npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173/HoardHerder/',
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
   },
   projects: [
     {
       name: 'iphone',
-      testMatch: 'collection.spec.ts',
+      testMatch: ['collection.spec.ts', 'theme.spec.ts'],
       use: { ...devices['iPhone 15'], serviceWorkers: 'block' },
     },
     // Playwright only drives service workers reliably in Chromium.

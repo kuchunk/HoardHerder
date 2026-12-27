@@ -140,3 +140,14 @@ test('the iPhone does not autocorrect names', () => {
     expect(screen.getByLabelText(label)).toHaveAttribute('spellcheck', 'false')
   }
 })
+
+test('details link to a YouTube search for the album', async () => {
+  const { user } = await renderApp([mk({ artist: 'Hall & Oates', title: 'Rock n Soul #1' })])
+  await user.click(await screen.findByRole('button', { name: 'Rock n Soul #1 by Hall & Oates' }))
+  const link = screen.getByRole('link', { name: 'Find on YouTube' })
+  const url = new URL(link.getAttribute('href')!)
+  expect(url.origin + url.pathname).toBe('https://www.youtube.com/results')
+  expect([...url.searchParams]).toEqual([['search_query', 'Hall & Oates Rock n Soul #1']])
+  expect(link).toHaveAttribute('target', '_blank')
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+})

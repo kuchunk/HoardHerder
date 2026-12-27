@@ -1,9 +1,9 @@
 {
   "header": "Hoard Herder",
-  "subHeader": "My vinyl collection",
+  "subHeader": "Corral that vinyl collection!",
   "description": "",
-  "colors": { "primary": "#1F2A44", "secondary": "#D9822B" },
-  "fontColors": { "primary": "#1A1A1A", "secondary": "#FFFFFF" },
-  "fontOptions": ["System", "Inter", "Oswald", "Merriweather", "Bebas Neue"],
-  "fonts": { "primary": "Inter", "secondary": "Oswald" }
+  "colors": { "primary": "#12057e", "secondary": "#ff00a7", "background": "#0B0633" },
+  "fontColors": { "primary": "#fff400", "secondary": "#ffffff" },
+  "fontOptions": ["System", "Inter", "Oswald", "Merriweather", "Bebas Neue", "Righteous", "DM Sans", "Anton", "Work Sans", "Abril Fatface", "Lora", "Nunito", "Shrikhand"],
+  "fonts": { "primary": "Nunito", "secondary": "Righteous" }
 }

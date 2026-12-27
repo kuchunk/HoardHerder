@@ -14,10 +14,18 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/abril-fatface": "^6.0.0",
+    "@fontsource/anton": "^6.0.1",
     "@fontsource/bebas-neue": "^6.0.0",
+    "@fontsource/dm-sans": "^6.0.0",
     "@fontsource/inter": "^6.0.1",
+    "@fontsource/lora": "^6.0.1",
     "@fontsource/merriweather": "^6.0.1",
+    "@fontsource/nunito": "^6.0.1",
     "@fontsource/oswald": "^6.0.1",
+    "@fontsource/righteous": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
+    "@fontsource/work-sans": "^6.0.1",
     "idb": "^8.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

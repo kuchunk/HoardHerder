@@ -35,7 +35,8 @@ Edit [`public/config/app.config.json`](public/config/app.config.json) on GitHub 
 |---|---|
 | `header`, `subHeader`, `description` | Text at the top. Use `""` to hide the last two. |
 | `colors.primary` | Artist headers and main buttons |
-| `colors.secondary` | Accents and the selected tab |
+| `colors.secondary` | The title at the top, accents and the selected tab |
+| `colors.background` | Page background. Lists and forms use a shade of it. |
 | `fontColors.primary` | Text on the page background |
 | `fontColors.secondary` | Text on the primary color |
 | `fonts.primary`, `fonts.secondary` | Body text and headings. Choose from `fontOptions`. |
