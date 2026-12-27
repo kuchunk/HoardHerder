@@ -32,7 +32,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
 
+/* Above the toolbar, whose empty notch padding overlaps this text until the page is scrolled. */
 .masthead {
+  position: relative;
+  z-index: 2;
   padding: calc(env(safe-area-inset-top) + 16px) var(--right) 10px var(--left);
 }
 .masthead h1 { font-size: 30px; }
@@ -138,7 +141,7 @@ body:has(dialog[open]) { overflow: hidden; }
 summary { min-height: 44px; padding: 10px 0; }
 .choice { display: grid; gap: 6px; margin-top: 18px; }
 
-.update-bar { position: fixed; inset: auto 0 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 6px var(--right) calc(env(safe-area-inset-bottom) + 6px) var(--left); background: var(--color-primary); color: var(--text-secondary); }
+.update-bar { position: fixed; inset: auto 0 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 6px var(--right) calc(env(safe-area-inset-bottom) + 6px) var(--left); background: var(--color-primary); color: var(--text-secondary); }
 .update-bar button { padding: 8px 16px; border: 1px solid currentColor; border-radius: 8px; background: none; font-weight: 600; }
 
 /* iOS ignores the height of its native select, so draw it like the other fields. */

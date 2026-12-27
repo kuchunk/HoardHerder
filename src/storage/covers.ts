@@ -42,6 +42,10 @@ export async function syncCovers(store: Store, albums: Album[], options: SyncOpt
   const fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init))
   const wanted = new Set(albums.map(a => a.image).filter(isWebLink))
   const stored = new Set(await store.coverUrls())
+  // Before downloading, so a full phone has room for the new ones.
+  const unused = [...stored].filter(url => !wanted.has(url))
+  if (!signal?.aborted && unused.length > 0) await store.deleteCovers(unused)
+
   const queue = [...wanted].filter(url => !stored.has(url))
   const progress: CoverProgress = { done: 0, total: queue.length, failed: 0 }
   let broken = false
@@ -65,8 +69,5 @@ export async function syncCovers(store: Store, albums: Album[], options: SyncOpt
     }
   }
   await Promise.all(Array.from({ length: PARALLEL }, worker))
-
-  const unused = [...stored].filter(url => !wanted.has(url))
-  if (!signal?.aborted && unused.length > 0) await store.deleteCovers(unused)
   return progress
 }

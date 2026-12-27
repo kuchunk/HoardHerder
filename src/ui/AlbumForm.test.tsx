@@ -132,3 +132,11 @@ test('closing an untouched form does not ask', async () => {
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(onCancel).toHaveBeenCalled()
 })
+
+test('the iPhone does not autocorrect names', () => {
+  form()
+  for (const label of ['Artist', 'Album title', 'Genre']) {
+    expect(screen.getByLabelText(label)).toHaveAttribute('autocorrect', 'off')
+    expect(screen.getByLabelText(label)).toHaveAttribute('spellcheck', 'false')
+  }
+})

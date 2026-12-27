@@ -92,3 +92,17 @@ test('running out of storage is reported, not counted as a bad link', async () =
   const full = { ...store, putCover: async () => { throw new DOMException('full', 'QuotaExceededError') } }
   await expect(syncCovers(full, [album('a')], { fetchImpl: async () => jpeg() })).rejects.toThrow('full')
 })
+
+test('frees unused covers first, so a full phone can still save new ones', async () => {
+  const store = await fresh()
+  await store.putCover(cover(link('old')))
+  const roomForOne: typeof store = {
+    ...store,
+    putCover: async c => {
+      if ((await store.coverUrls()).length >= 1) throw new DOMException('full', 'QuotaExceededError')
+      return store.putCover(c)
+    },
+  }
+  await syncCovers(roomForOne, [album('new')], { fetchImpl: async () => jpeg() })
+  expect(await store.coverUrls()).toEqual([link('new')])
+})

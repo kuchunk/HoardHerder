@@ -56,4 +56,6 @@ npx playwright install webkit chromium
 npm run build && npm run e2e     # browser tests on the built app
 ```
 
-Pushing to `main` tests, builds and publishes the app. Git ignores collection files named `Vinyl_Record_Collection_*.json`. Never add one to this repository.
+Before the first publish, on GitHub: make the repository public (or use a paid plan), then set **Settings → Pages → Source** to **GitHub Actions**.
+
+Pushing to `main` then tests, builds and publishes the app. Git ignores collection files named `Vinyl_Record_Collection_*.json`. Never add one to this repository.

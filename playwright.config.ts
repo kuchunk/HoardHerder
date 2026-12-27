@@ -18,6 +18,6 @@ export default defineConfig({
       use: { ...devices['iPhone 15'], serviceWorkers: 'block' },
     },
     // Playwright only drives service workers reliably in Chromium.
-    { name: 'offline', testMatch: 'offline.spec.ts', use: { ...devices['Pixel 7'] } },
+    { name: 'offline', testMatch: ['offline.spec.ts', 'notch.spec.ts'], use: { ...devices['Pixel 7'] } },
   ],
 })

@@ -66,7 +66,7 @@ export function AlbumForm({ initial, albums, onSave, onOpenExisting, onCancel }:
     </div>
   )
   const input = (name: keyof AlbumFields, label: string, props: ComponentProps<'input'> = {}) =>
-    wrap(name, label, <input autoComplete="off" {...props} {...bind(name)} />)
+    wrap(name, label, <input autoComplete="off" autoCorrect="off" spellCheck={false} {...props} {...bind(name)} />)
 
   const ratings = fields.rating && !RATINGS.includes(fields.rating) ? [fields.rating, ...RATINGS] : RATINGS
 
