@@ -14,6 +14,7 @@ import { ImportDialog } from './ImportDialog'
 import { ListScreen } from './ListScreen'
 import { Menu } from './Menu'
 import { shareFile } from './shareFile'
+import { UpdateBar } from './UpdateBar'
 import { StorageError } from './StorageError'
 
 type Dialog = { kind: 'add' } | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string }
@@ -86,6 +87,7 @@ export function App({ store }: { store: Store }) {
 
   return (
     <>
+      <UpdateBar />
       <header className="masthead">
         <h1>{config.header}</h1>
         {config.subHeader && <p className="sub-header">{config.subHeader}</p>}
