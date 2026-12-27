@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { cachedConfig, refreshConfig, type AppConfig } from '../config/config'
+import { applyTheme } from '../config/theme'
+import { groupByArtist, type Album } from '../domain/album'
+import { searchAlbums } from '../domain/search'
+import { useCollection } from '../state/useCollection'
+import { useCovers } from '../state/useCovers'
+import type { Store } from '../storage/store'
+import { CoversScreen } from './CoversScreen'
+import { ListScreen } from './ListScreen'
+import { StorageError } from './StorageError'
+
+type Dialog = { kind: 'add' } | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string }
+
+const TABS = [
+  ['covers', 'Covers'],
+  ['list', 'List'],
+] as const
+
+function useConfig(store: Store): AppConfig | undefined {
+  const [config, setConfig] = useState<AppConfig>()
+  useEffect(() => {
+    let current = true
+    const show = (c?: AppConfig) => {
+      if (!current || !c) return
+      applyTheme(c, document.documentElement)
+      setConfig(c)
+    }
+    const refresh = () => refreshConfig(store).then(show)
+    const onVisible = () => document.visibilityState === 'visible' && void refresh()
+    void cachedConfig(store).then(show).then(refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      current = false
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [store])
+  return config
+}
+
+/** Safari and the installed app keep separate storage, so importing in Safari would look like data loss later. */
+function inIphoneBrowser(): boolean {
+  return /iPhone|iPod/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
+}
+
+export function App({ store }: { store: Store }) {
+  const config = useConfig(store)
+  const collection = useCollection(store)
+  const { albums, status } = collection
+  const covers = useCovers(store, albums, status === 'ready')
+  const [tab, setTab] = useState<'covers' | 'list'>('covers')
+  const [query, setQuery] = useState('')
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const [, setDialog] = useState<Dialog>()
+
+  const groups = useMemo(() => groupByArtist(searchAlbums(albums, query)), [albums, query])
+
+  // While searching every match starts open, so what is remembered there is what was closed.
+  const searching = query.trim() !== ''
+  const mark = useCallback((key: string) => (searching ? `${query}\n${key}` : key), [searching, query])
+  const isOpen = useCallback((key: string) => opened.has(mark(key)) !== searching, [opened, mark, searching])
+  const toggle = useCallback(
+    (key: string) =>
+      setOpened(before => {
+        const after = new Set(before)
+        if (!after.delete(mark(key))) after.add(mark(key))
+        return after
+      }),
+    [mark],
+  )
+  const openDetails = useCallback((album: Album) => setDialog({ kind: 'details', id: album.id }), [])
+
+  if (status === 'error') return <StorageError />
+  if (status === 'loading' || !config) return <main aria-busy="true" />
+
+  return (
+    <>
+      <header className="masthead">
+        <h1>{config.header}</h1>
+        {config.subHeader && <p className="sub-header">{config.subHeader}</p>}
+        {config.description && <p>{config.description}</p>}
+      </header>
+      <div className="toolbar">
+        <input
+          type="search"
+          aria-label="Search artist or album"
+          placeholder="Search artist or album"
+          autoComplete="off"
+          autoCorrect="off"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+        />
+        <div className="toolbar-row">
+          <div className="tabs" role="tablist" aria-label="View">
+            {TABS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} aria-controls="screen" onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button className="icon" aria-label="Add album" onClick={() => setDialog({ kind: 'add' })}>
+            <span aria-hidden="true">+</span>
+          </button>
+          <button className="icon" aria-label="Menu" onClick={() => setDialog({ kind: 'menu' })}>
+            <span aria-hidden="true">⋯</span>
+          </button>
+        </div>
+      </div>
+      <main id="screen" role="tabpanel" aria-label={tab === 'covers' ? 'Covers' : 'List'}>
+        {albums.length === 0 ? (
+          <div className="notice">
+            <p>Your collection is empty.</p>
+            {inIphoneBrowser() && <p>Add Hoard Herder to your Home Screen first, then import from there.</p>}
+            <button className="primary" onClick={() => setDialog({ kind: 'import' })}>
+              Import collection
+            </button>
+          </div>
+        ) : groups.length === 0 ? (
+          <div className="notice">
+            <p role="status">Not in your collection</p>
+            <button className="primary" onClick={() => setDialog({ kind: 'add' })}>
+              Add album
+            </button>
+          </div>
+        ) : tab === 'covers' ? (
+          <CoversScreen groups={groups} store={store} revision={covers.revision} onOpen={openDetails} />
+        ) : (
+          <ListScreen groups={groups} isOpen={isOpen} onToggle={toggle} onOpen={openDetails} />
+        )}
+      </main>
+    </>
+  )
+}
