@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { cachedConfig, refreshConfig, type AppConfig } from '../config/config'
 import { applyTheme } from '../config/theme'
 import { groupByArtist, type Album } from '../domain/album'
+import { exportFileName, exportJson } from '../domain/exportFile'
 import { searchAlbums } from '../domain/search'
 import { useCollection } from '../state/useCollection'
 import { useCovers } from '../state/useCovers'
@@ -9,7 +10,10 @@ import type { Store } from '../storage/store'
 import { AlbumDetails } from './AlbumDetails'
 import { AlbumForm } from './AlbumForm'
 import { CoversScreen } from './CoversScreen'
+import { ImportDialog } from './ImportDialog'
 import { ListScreen } from './ListScreen'
+import { Menu } from './Menu'
+import { shareFile } from './shareFile'
 import { StorageError } from './StorageError'
 
 type Dialog = { kind: 'add' } | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string }
@@ -74,6 +78,8 @@ export function App({ store }: { store: Store }) {
 
   const selected = dialog && 'id' in dialog ? albums.find(a => a.id === dialog.id) : undefined
   const close = () => setDialog(undefined)
+  const exportAlbums = () => void shareFile(exportFileName(new Date()), exportJson(albums))
+  const { progress } = covers
 
   if (status === 'error') return <StorageError />
   if (status === 'loading' || !config) return <main aria-busy="true" />
@@ -111,6 +117,14 @@ export function App({ store }: { store: Store }) {
           </button>
         </div>
       </div>
+      {covers.running && progress && progress.done < progress.total && (
+        <p className="cover-status" role="status">{`Saving covers ${progress.done} of ${progress.total}`}</p>
+      )}
+      {covers.error && (
+        <p className="cover-status" role="alert">
+          {covers.error}
+        </p>
+      )}
       <main>
         <div id="screen" role="tabpanel" aria-label={tab === 'covers' ? 'Covers' : 'List'}>
           {albums.length === 0 ? (
@@ -165,6 +179,16 @@ export function App({ store }: { store: Store }) {
           onCancel={() => (selected ? openDetails(selected) : close())}
         />
       )}
+      {dialog?.kind === 'menu' && (
+        <Menu
+          collection={collection}
+          covers={covers}
+          onImport={() => setDialog({ kind: 'import' })}
+          onExport={exportAlbums}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'import' && <ImportDialog collection={collection} onExport={exportAlbums} onClose={close} />}
     </>
   )
 }

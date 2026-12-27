@@ -126,3 +126,14 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (min-width: 700px) {
   .modal { height: fit-content; max-height: 90dvh; margin: auto; border-radius: 12px; }
 }
+
+.cover-status { padding: 8px var(--right) 8px var(--left); font-size: 14px; }
+.menu { display: grid; gap: 12px; }
+.file-button { position: relative; display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+.file-button input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file-button:focus-within { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
+.modal h3 { margin: 16px 0 6px; font-size: 19px; }
+.warning h3 { margin: 0; font-size: 16px; font-family: var(--font-primary); font-weight: 600; }
+.titles { max-height: 34dvh; overflow-y: auto; padding-left: 20px; list-style: disc; }
+summary { min-height: 44px; padding: 10px 0; }
+.choice { display: grid; gap: 6px; margin-top: 18px; }
