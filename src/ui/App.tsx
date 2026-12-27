@@ -6,6 +6,8 @@ import { searchAlbums } from '../domain/search'
 import { useCollection } from '../state/useCollection'
 import { useCovers } from '../state/useCovers'
 import type { Store } from '../storage/store'
+import { AlbumDetails } from './AlbumDetails'
+import { AlbumForm } from './AlbumForm'
 import { CoversScreen } from './CoversScreen'
 import { ListScreen } from './ListScreen'
 import { StorageError } from './StorageError'
@@ -51,7 +53,7 @@ export function App({ store }: { store: Store }) {
   const [tab, setTab] = useState<'covers' | 'list'>('covers')
   const [query, setQuery] = useState('')
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
-  const [, setDialog] = useState<Dialog>()
+  const [dialog, setDialog] = useState<Dialog>()
 
   const groups = useMemo(() => groupByArtist(searchAlbums(albums, query)), [albums, query])
 
@@ -69,6 +71,9 @@ export function App({ store }: { store: Store }) {
     [mark],
   )
   const openDetails = useCallback((album: Album) => setDialog({ kind: 'details', id: album.id }), [])
+
+  const selected = dialog && 'id' in dialog ? albums.find(a => a.id === dialog.id) : undefined
+  const close = () => setDialog(undefined)
 
   if (status === 'error') return <StorageError />
   if (status === 'loading' || !config) return <main aria-busy="true" />
@@ -106,28 +111,60 @@ export function App({ store }: { store: Store }) {
           </button>
         </div>
       </div>
-      <main id="screen" role="tabpanel" aria-label={tab === 'covers' ? 'Covers' : 'List'}>
-        {albums.length === 0 ? (
-          <div className="notice">
-            <p>Your collection is empty.</p>
-            {inIphoneBrowser() && <p>Add Hoard Herder to your Home Screen first, then import from there.</p>}
-            <button className="primary" onClick={() => setDialog({ kind: 'import' })}>
-              Import collection
-            </button>
-          </div>
-        ) : groups.length === 0 ? (
-          <div className="notice">
-            <p role="status">Not in your collection</p>
-            <button className="primary" onClick={() => setDialog({ kind: 'add' })}>
-              Add album
-            </button>
-          </div>
-        ) : tab === 'covers' ? (
-          <CoversScreen groups={groups} store={store} revision={covers.revision} onOpen={openDetails} />
-        ) : (
-          <ListScreen groups={groups} isOpen={isOpen} onToggle={toggle} onOpen={openDetails} />
-        )}
+      <main>
+        <div id="screen" role="tabpanel" aria-label={tab === 'covers' ? 'Covers' : 'List'}>
+          {albums.length === 0 ? (
+            <div className="notice">
+              <p>Your collection is empty.</p>
+              {inIphoneBrowser() && <p>Add Hoard Herder to your Home Screen first, then import from there.</p>}
+              <button className="primary" onClick={() => setDialog({ kind: 'import' })}>
+                Import collection
+              </button>
+            </div>
+          ) : groups.length === 0 ? (
+            <div className="notice">
+              <p role="status">Not in your collection</p>
+              <button className="primary" onClick={() => setDialog({ kind: 'add' })}>
+                Add album
+              </button>
+            </div>
+          ) : tab === 'covers' ? (
+            <CoversScreen groups={groups} store={store} revision={covers.revision} onOpen={openDetails} />
+          ) : (
+            <ListScreen groups={groups} isOpen={isOpen} onToggle={toggle} onOpen={openDetails} />
+          )}
+        </div>
       </main>
+      {dialog?.kind === 'details' && selected && (
+        <AlbumDetails
+          key={selected.id}
+          album={selected}
+          store={store}
+          revision={covers.revision}
+          onEdit={() => setDialog({ kind: 'edit', id: selected.id })}
+          onDelete={async () => {
+            await collection.remove(selected.id)
+            close()
+          }}
+          onClose={close}
+        />
+      )}
+      {(dialog?.kind === 'add' || (dialog?.kind === 'edit' && selected)) && (
+        <AlbumForm
+          initial={selected}
+          albums={albums}
+          onSave={async fields => {
+            const saved = await collection.save(fields, selected?.id)
+            if (selected) openDetails(saved)
+            else {
+              setQuery('')
+              close()
+            }
+          }}
+          onOpenExisting={openDetails}
+          onCancel={() => (selected ? openDetails(selected) : close())}
+        />
+      )}
     </>
   )
 }
