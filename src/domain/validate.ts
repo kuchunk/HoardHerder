@@ -2,7 +2,7 @@ import { albumKey, type Album, type AlbumFields } from './album'
 
 export type FormErrors = Partial<Record<keyof AlbumFields, string>>
 
-function isWebLink(text: string): boolean {
+export function isWebLink(text: string): boolean {
   try {
     return ['http:', 'https:'].includes(new URL(text).protocol)
   } catch {
