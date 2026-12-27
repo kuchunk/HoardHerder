@@ -1,0 +1,110 @@
+[
+  {
+    "artist": "The Paper Lanterns",
+    "title": "Quiet Harbor",
+    "year": "1979",
+    "genre": "rock",
+    "image": "https://covers.test/1.jpg",
+    "notes": "First pressing",
+    "rating": "4.5"
+  },
+  {
+    "artist": "The Paper Lanterns",
+    "title": "Ember Street",
+    "year": "1982",
+    "genre": "rock",
+    "image": "https://covers.test/2.jpg",
+    "notes": "",
+    "rating": "5"
+  },
+  {
+    "artist": "The Paper Lanterns",
+    "title": "Low Tide",
+    "year": "1985",
+    "genre": "rock",
+    "image": "https://covers.test/3.jpg",
+    "notes": "",
+    "rating": "3.5"
+  },
+  {
+    "artist": "Night Bus",
+    "title": "Terminal",
+    "year": "2004",
+    "genre": "electronic",
+    "image": "https://covers.test/4.jpg",
+    "notes": "",
+    "rating": "4"
+  },
+  {
+    "artist": "Night Bus",
+    "title": "Last Stop",
+    "year": 2007,
+    "genre": "electronic",
+    "image": "https://covers.test/5.jpg",
+    "notes": "Blue vinyl",
+    "rating": 4.5
+  },
+  {
+    "artist": "Night Bus",
+    "title": "Transfer",
+    "year": 2011,
+    "genre": "electronic",
+    "image": "https://covers.test/6.jpg",
+    "notes": "",
+    "rating": 3
+  },
+  {
+    "artist": "Ada Fern",
+    "title": "Fern",
+    "year": "1994",
+    "genre": "folk",
+    "image": "https://covers.test/7.jpg",
+    "notes": "",
+    "rating": "5"
+  },
+  {
+    "artist": "Ada Fern",
+    "title": "Don't Look Up",
+    "year": "1996",
+    "genre": "folk",
+    "image": "https://covers.test/8.jpg",
+    "notes": "",
+    "rating": "4"
+  },
+  {
+    "artist": "Ada Fern",
+    "title": "Understory",
+    "year": "1999",
+    "genre": "folk",
+    "image": "https://covers.test/9.jpg",
+    "notes": "",
+    "rating": "4"
+  },
+  {
+    "artist": "Copper & Salt",
+    "title": "57 Rooms",
+    "year": "2016",
+    "genre": "rock",
+    "image": "https://covers.test/10.jpg",
+    "notes": "",
+    "rating": "2.5"
+  },
+  {
+    "artist": "Copper & Salt",
+    "title": "Salt",
+    "year": "2018",
+    "genre": "rock",
+    "image": "https://covers.test/11.jpg",
+    "notes": "Signed",
+    "rating": "5"
+  },
+  {
+    "artist": "Copper & Salt",
+    "title": "Copper",
+    "year": "2021",
+    "genre": "rock",
+    "image": "https://covers.test/12.jpg",
+    "notes": "",
+    "rating": "4"
+  }
+]
