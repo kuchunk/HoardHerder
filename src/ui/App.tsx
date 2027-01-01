@@ -4,6 +4,7 @@ import { applyTheme } from '../config/theme'
 import { groupByArtist, type Album } from '../domain/album'
 import { findDuplicate } from '../domain/validate'
 import { exportFileName, exportJson } from '../domain/exportFile'
+import { describeFilters, filterAlbums, isFiltering, NO_FILTERS, type Filters } from '../domain/filter'
 import { searchAlbums } from '../domain/search'
 import { useCollection } from '../state/useCollection'
 import { useCovers } from '../state/useCovers'
@@ -11,6 +12,7 @@ import type { Store } from '../storage/store'
 import { AlbumDetails } from './AlbumDetails'
 import { AlbumForm } from './AlbumForm'
 import { CoversScreen } from './CoversScreen'
+import { FilterPanel } from './FilterPanel'
 import { ImportDialog } from './ImportDialog'
 import { ListScreen } from './ListScreen'
 import { Menu } from './Menu'
@@ -20,6 +22,7 @@ import { StorageError } from './StorageError'
 
 type Dialog =
   | { kind: 'add'; to: 'collection' | 'wishes' }
+  | { kind: 'filter' }
   | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string; justPurchased?: boolean }
 
 const TABS = [
@@ -64,12 +67,16 @@ export function App({ store }: { store: Store }) {
   const covers = useCovers(store, everything, status === 'ready')
   const [tab, setTab] = useState<Tab>('covers')
   const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const [dialog, setDialog] = useState<Dialog>()
 
-  const albumGroups = useMemo(() => groupByArtist(searchAlbums(albums, query)), [albums, query])
-  const wishGroups = useMemo(() => groupByArtist(searchAlbums(wishes, query)), [wishes, query])
+  const foundAlbums = useMemo(() => searchAlbums(albums, query), [albums, query])
+  const foundWishes = useMemo(() => searchAlbums(wishes, query), [wishes, query])
+  const albumGroups = useMemo(() => groupByArtist(filterAlbums(foundAlbums, filters)), [foundAlbums, filters])
+  const wishGroups = useMemo(() => groupByArtist(filterAlbums(foundWishes, filters)), [foundWishes, filters])
   const onWishes = tab === 'wishes'
+  const found = onWishes ? foundWishes : foundAlbums
   const groups = onWishes ? wishGroups : albumGroups
 
   // While searching every match starts open, so what is remembered there is what was closed.
@@ -86,6 +93,12 @@ export function App({ store }: { store: Store }) {
     [mark],
   )
   const openDetails = useCallback((album: Album) => setDialog({ kind: 'details', id: album.id }), [])
+
+  const filtering = isFiltering(filters)
+  const clearFilters = () => setFilters(NO_FILTERS)
+  const shownCount = [...albumGroups, ...wishGroups].reduce((n, g) => n + g.albums.length, 0)
+  // Without this, a filter could make an owned album look missing.
+  const hiddenMatches = searching ? foundAlbums.length + foundWishes.length - shownCount : 0
 
   // A search in one list also shows what the other list has.
   const otherGroups = !searching ? [] : onWishes ? albumGroups : wishGroups
@@ -111,15 +124,25 @@ export function App({ store }: { store: Store }) {
         {config.description && <p>{config.description}</p>}
       </header>
       <div className="toolbar">
-        <input
-          type="search"
-          aria-label="Search artist or album"
-          placeholder="Search artist or album"
-          autoComplete="off"
-          autoCorrect="off"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-        />
+        <div className="search-row">
+          <input
+            type="search"
+            aria-label="Search artist or album"
+            placeholder="Search artist or album"
+            autoComplete="off"
+            autoCorrect="off"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
+          <button
+            className="filter-button"
+            aria-label={filtering ? 'Filter (on)' : 'Filter'}
+            data-on={filtering || undefined}
+            onClick={() => setDialog({ kind: 'filter' })}
+          >
+            Filter
+          </button>
+        </div>
         <div className="toolbar-row">
           <div className="tabs" role="tablist" aria-label="View">
             {TABS.map(([id, label]) => (
@@ -135,6 +158,21 @@ export function App({ store }: { store: Store }) {
             <span aria-hidden="true">⋯</span>
           </button>
         </div>
+        {filtering && (
+          <div className="filter-bar">
+            <div>
+              <p>{describeFilters(filters).join(' · ')}</p>
+              {hiddenMatches > 0 && groups.length > 0 && (
+                <p role="status">
+                  {hiddenMatches === 1 ? '1 more match is' : `${hiddenMatches} more matches are`} hidden by your filters.
+                </p>
+              )}
+            </div>
+            <button aria-label="Clear filters" onClick={clearFilters}>
+              Clear
+            </button>
+          </div>
+        )}
       </div>
       {covers.running && progress && progress.done < progress.total && (
         <p className="cover-status" role="status">{`Saving covers ${progress.done} of ${progress.total}`}</p>
@@ -159,6 +197,13 @@ export function App({ store }: { store: Store }) {
               {inIphoneBrowser() && <p>Add Hoard Herder to your Home Screen first, then import from there.</p>}
               <button className="primary" onClick={() => setDialog({ kind: 'import' })}>
                 Import collection
+              </button>
+            </div>
+          ) : groups.length === 0 && found.length > 0 ? (
+            <div className="notice">
+              <p role="status">{searching ? 'Hidden by your filters' : 'No albums match your filters'}</p>
+              <button className="primary" onClick={clearFilters}>
+                Clear filters
               </button>
             </div>
           ) : groups.length === 0 ? (
@@ -228,12 +273,25 @@ export function App({ store }: { store: Store }) {
             if (selected) openDetails(saved)
             else {
               setQuery('')
+              if (filterAlbums([saved], filters).length === 0) clearFilters()
               if (formIsForWish) setTab('wishes')
               close()
             }
           }}
           onOpenExisting={openDetails}
           onCancel={() => (selected ? openDetails(selected) : close())}
+        />
+      )}
+      {dialog?.kind === 'filter' && (
+        <FilterPanel
+          filters={filters}
+          albums={onWishes ? wishes : albums}
+          matches={found}
+          onApply={f => {
+            setFilters(f)
+            close()
+          }}
+          onClose={close}
         />
       )}
       {dialog?.kind === 'menu' && (

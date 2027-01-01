@@ -21,6 +21,10 @@ App: https://kuchunk.github.io/HoardHerder/
 
 Two albums are the same if artist and title match, ignoring capitals, extra spaces and apostrophe style.
 
+## Filter
+
+Tap **Filter** next to the search box to show only some genres, years or ratings. It works on every tab and together with search. Filters stay listed under the tabs until you tap **Clear** or close the app. Exports always include everything.
+
 ## Wish list
 
 The **Wish List** tab keeps albums you want but don't have yet. Tap **+** there to add one. When you buy it, open it and tap **Purchased**: it moves to your collection with all its details.

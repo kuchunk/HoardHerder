@@ -159,3 +159,17 @@ summary { min-height: 44px; padding: 10px 0; }
 .wide { display: block; width: 100%; margin-bottom: 10px; }
 .note { margin-bottom: 12px; padding: 10px 12px; border-left: 4px solid var(--color-secondary); background: var(--surface); }
 .other-list { padding: 22px var(--right) 10px var(--left); font-size: 19px; }
+
+.search-row { display: flex; gap: 8px; }
+.search-row input { flex: 1; min-width: 0; }
+.filter-button { padding: 0 14px; border: 1px solid #8c857b; border-radius: 8px; background: var(--surface); }
+.filter-button[data-on] { border: 2px solid var(--color-secondary); font-weight: 600; }
+.filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; font-size: 14px; }
+.filter-bar button { padding: 0 8px; border: 0; background: none; text-decoration: underline; }
+fieldset { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
+legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 0 14px; border: 1px solid #8c857b; border-radius: 22px; background: var(--surface); }
+.chip[aria-pressed='true'] { border: 2px solid var(--color-secondary); background: var(--color-primary); color: var(--text-secondary); font-weight: 600; }
+.years { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.years label { font-weight: 400; }
