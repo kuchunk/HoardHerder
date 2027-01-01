@@ -20,8 +20,8 @@ async function start(...lists: Parameters<typeof renderApp>) {
 
 test('the three dropdowns offer what the collection holds', async () => {
   await start(owned())
-  expect(choices('Genre')).toEqual(['All genres', 'Rock (2)', 'Rap (1)'])
-  expect(choices('Decade')).toEqual(['All decades', '1980s', '1990s', '2020s'])
+  expect(choices('Genre')).toEqual(['Any genre', 'Rock (2)', 'Rap (1)'])
+  expect(choices('Decade')).toEqual(['Any decade', '1980s', '1990s', '2020s'])
   expect(choices('Rating')).toEqual(['Any rating', '3+ stars', '3.5+ stars', '4+ stars', '4.5+ stars', '5 stars'])
   expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
 })
@@ -37,13 +37,13 @@ test('each choice applies at once, and they work together', async () => {
   expect(shown()).toEqual(['Wish'])
   await user.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(shown()).toHaveLength(3)
-  expect(screen.getByRole('combobox', { name: 'Filter by genre' })).toHaveDisplayValue('All genres')
+  expect(screen.getByRole('combobox', { name: 'Filter by genre' })).toHaveDisplayValue('Any genre')
 })
 
 test('one filter can be turned off by itself', async () => {
   const { choose } = await start(owned())
   await choose('Genre', 'Rap (1)')
-  await choose('Genre', 'All genres')
+  await choose('Genre', 'Any genre')
   expect(shown()).toHaveLength(3)
 })
 
@@ -54,7 +54,7 @@ test('filters apply to List and Wish List too', async () => {
   expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual(['The Cure1'])
   await user.click(screen.getByRole('tab', { name: 'Wish List' }))
   expect(shown()).toEqual(['Pornography'])
-  expect(choices('Genre')).toEqual(['All genres', 'Rock (1)'])
+  expect(choices('Genre')).toEqual(['Any genre', 'Rock (1)'])
 })
 
 test('an owned album hidden by a filter is never called missing', async () => {

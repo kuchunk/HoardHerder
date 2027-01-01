@@ -77,3 +77,22 @@ test('filters are readable, easy to tap and fit the smallest iPhone', async ({ c
   expect(await contrast(page, '.filters select')).toBeGreaterThan(4.5)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
+
+test('the filter names are not cut off on a standard iPhone', async ({ context, page }) => {
+  await serveCovers(context)
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('')
+  await importSample(page)
+  await page.evaluate(() => document.fonts.ready)
+  const cut = await page.locator('.filters select').evaluateAll(all =>
+    all.flatMap(el => {
+      const style = getComputedStyle(el)
+      const context = document.createElement('canvas').getContext('2d')!
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      const text = (el as HTMLSelectElement).selectedOptions[0].text
+      return context.measureText(text).width > room ? [text] : []
+    }),
+  )
+  expect(cut).toEqual([])
+})

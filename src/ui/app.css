@@ -160,8 +160,8 @@ summary { min-height: 44px; padding: 10px 0; }
 .note { margin-bottom: 12px; padding: 10px 12px; border-left: 4px solid var(--color-secondary); background: var(--surface); }
 .other-list { padding: 22px var(--right) 10px var(--left); font-size: 19px; }
 
-.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-.filters select { width: 100%; min-height: 44px; padding: 0 24px 0 10px; border: 1px solid #8c857b; border-radius: 8px; font-size: 16px; text-overflow: ellipsis; background-position: right 8px center; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr); gap: 6px; margin-top: 8px; }
+.filters select { width: 100%; min-height: 44px; padding: 0 20px 0 8px; border: 1px solid #8c857b; border-radius: 8px; font-size: 16px; text-overflow: ellipsis; background-position: right 6px center; background-size: 10px; }
 .filters select[data-on] { border: 2px solid var(--color-secondary); font-weight: 600; }
 .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; font-size: 14px; }
 .filter-bar button { padding: 0 8px; border: 0; background: none; text-decoration: underline; }

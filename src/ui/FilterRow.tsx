@@ -33,8 +33,8 @@ export function FilterRow({ filters, albums, onChange }: Props) {
 
   return (
     <div className="filters" role="group" aria-label="Filters">
-      {dropdown('genre', 'Filter by genre', 'All genres', genres)}
-      {dropdown('decade', 'Filter by decade', 'All decades', decades)}
+      {dropdown('genre', 'Filter by genre', 'Any genre', genres)}
+      {dropdown('decade', 'Filter by decade', 'Any decade', decades)}
       {dropdown('rating', 'Filter by rating', 'Any rating', RATINGS)}
     </div>
   )
