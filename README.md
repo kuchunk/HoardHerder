@@ -23,7 +23,7 @@ Two albums are the same if artist and title match, ignoring capitals, extra spac
 
 ## Filter
 
-Use the **Genre**, **Decade** and **Rating** dropdowns under the tabs to narrow what is shown. They work on every tab and together with search. Tap **Clear** to turn them all off; they also reset when you close the app. Exports always include everything.
+Tap **Filters** next to the search box to show or hide the genre, decade and rating dropdowns. Hiding them leaves your filters on. They work on every tab and together with search. Tap **Clear** to turn them all off; they also reset when you close the app. Rating is an exact match. Exports always include everything.
 
 ## Wish list
 

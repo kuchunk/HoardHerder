@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Album } from '../domain/album'
-import { decadeOptions, genreOptions, type Filters, type Option } from '../domain/filter'
+import { decadeOptions, genreOptions, ratingOptions, type Filters, type Option } from '../domain/filter'
 
 interface Props {
   filters: Filters
@@ -9,11 +9,10 @@ interface Props {
   onChange(f: Filters): void
 }
 
-const RATINGS: Option[] = ['3', '3.5', '4', '4.5', '5'].map(value => ({ value, label: value === '5' ? '5 stars' : `${value}+ stars` }))
-
 export function FilterRow({ filters, albums, onChange }: Props) {
   const genres = useMemo(() => genreOptions(albums, filters.genre), [albums, filters.genre])
   const decades = useMemo(() => decadeOptions(albums, filters.decade), [albums, filters.decade])
+  const ratings = useMemo(() => ratingOptions(albums, filters.rating), [albums, filters.rating])
 
   const dropdown = (name: keyof Filters, label: string, all: string, options: Option[]) => (
     <select
@@ -35,7 +34,7 @@ export function FilterRow({ filters, albums, onChange }: Props) {
     <div className="filters" role="group" aria-label="Filters">
       {dropdown('genre', 'Filter by genre', 'Any genre', genres)}
       {dropdown('decade', 'Filter by decade', 'Any decade', decades)}
-      {dropdown('rating', 'Filter by rating', 'Any rating', RATINGS)}
+      {dropdown('rating', 'Filter by rating', 'Any rating', ratings)}
     </div>
   )
 }

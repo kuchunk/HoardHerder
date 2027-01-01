@@ -69,10 +69,11 @@ test('filters are readable, easy to tap and fit the smallest iPhone', async ({ c
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('')
   await importSample(page)
+  await page.getByRole('button', { name: 'Filters' }).click()
   await page.getByLabel('Filter by genre').selectOption({ label: 'Rock (6)' })
   await page.getByLabel('Filter by decade').selectOption({ label: '1980s' })
   await expect(page.getByRole('button', { name: / by / })).toHaveCount(2)
-  const heights = await page.locator('.filters select, .filter-bar button').evaluateAll(all => all.map(e => e.getBoundingClientRect().height))
+  const heights = await page.locator('.filters select, .filter-bar button, .filter-button').evaluateAll(all => all.map(e => e.getBoundingClientRect().height))
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
   expect(await contrast(page, '.filters select')).toBeGreaterThan(4.5)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -83,6 +84,7 @@ test('the filter names are not cut off on a standard iPhone', async ({ context, 
   await page.setViewportSize({ width: 375, height: 667 })
   await page.goto('')
   await importSample(page)
+  await page.getByRole('button', { name: 'Filters' }).click()
   await page.evaluate(() => document.fonts.ready)
   const cut = await page.locator('.filters select').evaluateAll(all =>
     all.flatMap(el => {

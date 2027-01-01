@@ -14,7 +14,7 @@ const choices = (name: string) => within(screen.getByRole('combobox', { name: `F
 
 async function start(...lists: Parameters<typeof renderApp>) {
   const app = await renderApp(...lists)
-  await screen.findByRole('combobox', { name: 'Filter by genre' })
+  await app.user.click(await screen.findByRole('button', { name: 'Filters' }))
   return { ...app, choose: (name: string, option: string) => app.user.selectOptions(screen.getByRole('combobox', { name: `Filter by ${name.toLowerCase()}` }), option) }
 }
 
@@ -22,7 +22,7 @@ test('the three dropdowns offer what the collection holds', async () => {
   await start(owned())
   expect(choices('Genre')).toEqual(['Any genre', 'Rock (2)', 'Rap (1)'])
   expect(choices('Decade')).toEqual(['Any decade', '1980s', '1990s', '2020s'])
-  expect(choices('Rating')).toEqual(['Any rating', '3+ stars', '3.5+ stars', '4+ stars', '4.5+ stars', '5 stars'])
+  expect(choices('Rating')).toEqual(['Any rating', '5 stars', '3.5 stars'])
   expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
 })
 
@@ -30,8 +30,8 @@ test('each choice applies at once, and they work together', async () => {
   const { user, choose } = await start(owned())
   await choose('Genre', 'Rock (2)')
   expect(shown()).toEqual(['The Top', 'Wish'])
-  expect(screen.getByText('2 albums')).toBeVisible()
-  await choose('Rating', '4+ stars')
+  expect(screen.getByText('Rock: 2 albums')).toBeVisible()
+  await choose('Rating', '5 stars')
   expect(shown()).toEqual(['Wish'])
   await choose('Decade', '1990s')
   expect(shown()).toEqual(['Wish'])
@@ -115,4 +115,34 @@ test('an empty app shows no filters', async () => {
   await renderApp()
   await screen.findByRole('button', { name: 'Import collection' })
   expect(screen.queryByRole('combobox')).toBeNull()
+})
+
+test('filters start hidden, and the button shows and hides them', async () => {
+  const { user } = await renderApp(owned())
+  const button = await screen.findByRole('button', { name: 'Filters' })
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('combobox')).toBeNull()
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getAllByRole('combobox')).toHaveLength(3)
+  await user.click(button)
+  expect(screen.queryByRole('combobox')).toBeNull()
+})
+
+test('hiding the dropdowns keeps the filters on and says so', async () => {
+  const { user, choose } = await start(owned())
+  await choose('Genre', 'Rock (2)')
+  await choose('Rating', '5 stars')
+  await user.click(screen.getByRole('button', { name: /^Filters/ }))
+  expect(shown()).toEqual(['Wish'])
+  expect(screen.getByText('Rock · 5 stars: 1 album')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Filters (on)' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(shown()).toHaveLength(3)
+})
+
+test('the dropdowns sit above the tabs', async () => {
+  await start(owned())
+  const before = screen.getByRole('combobox', { name: 'Filter by genre' }).compareDocumentPosition(screen.getByRole('tablist'))
+  expect(before & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
