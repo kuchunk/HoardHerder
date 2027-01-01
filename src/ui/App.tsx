@@ -4,15 +4,15 @@ import { applyTheme } from '../config/theme'
 import { groupByArtist, type Album } from '../domain/album'
 import { findDuplicate } from '../domain/validate'
 import { exportFileName, exportJson } from '../domain/exportFile'
-import { describeFilters, filterAlbums, isFiltering, NO_FILTERS, type Filters } from '../domain/filter'
+import { filterAlbums, isFiltering, NO_FILTERS, type Filters } from '../domain/filter'
 import { searchAlbums } from '../domain/search'
 import { useCollection } from '../state/useCollection'
 import { useCovers } from '../state/useCovers'
 import type { Store } from '../storage/store'
 import { AlbumDetails } from './AlbumDetails'
 import { AlbumForm } from './AlbumForm'
-import { CoversScreen } from './CoversScreen'
-import { FilterPanel } from './FilterPanel'
+import { CoversScreen, countLabel } from './CoversScreen'
+import { FilterRow } from './FilterRow'
 import { ImportDialog } from './ImportDialog'
 import { ListScreen } from './ListScreen'
 import { Menu } from './Menu'
@@ -22,7 +22,6 @@ import { StorageError } from './StorageError'
 
 type Dialog =
   | { kind: 'add'; to: 'collection' | 'wishes' }
-  | { kind: 'filter' }
   | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string; justPurchased?: boolean }
 
 const TABS = [
@@ -124,25 +123,15 @@ export function App({ store }: { store: Store }) {
         {config.description && <p>{config.description}</p>}
       </header>
       <div className="toolbar">
-        <div className="search-row">
-          <input
-            type="search"
-            aria-label="Search artist or album"
-            placeholder="Search artist or album"
-            autoComplete="off"
-            autoCorrect="off"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
-          <button
-            className="filter-button"
-            aria-label={filtering ? 'Filter (on)' : 'Filter'}
-            data-on={filtering || undefined}
-            onClick={() => setDialog({ kind: 'filter' })}
-          >
-            Filter
-          </button>
-        </div>
+        <input
+          type="search"
+          aria-label="Search artist or album"
+          placeholder="Search artist or album"
+          autoComplete="off"
+          autoCorrect="off"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+        />
         <div className="toolbar-row">
           <div className="tabs" role="tablist" aria-label="View">
             {TABS.map(([id, label]) => (
@@ -158,10 +147,13 @@ export function App({ store }: { store: Store }) {
             <span aria-hidden="true">⋯</span>
           </button>
         </div>
+        {(filtering || (onWishes ? wishes : albums).length > 0) && (
+          <FilterRow filters={filters} albums={onWishes ? wishes : albums} onChange={setFilters} />
+        )}
         {filtering && (
           <div className="filter-bar">
             <div>
-              <p>{describeFilters(filters).join(' · ')}</p>
+              <p>{countLabel(groups.reduce((n, g) => n + g.albums.length, 0))}</p>
               {hiddenMatches > 0 && groups.length > 0 && (
                 <p role="status">
                   {hiddenMatches === 1 ? '1 more match is' : `${hiddenMatches} more matches are`} hidden by your filters.
@@ -280,18 +272,6 @@ export function App({ store }: { store: Store }) {
           }}
           onOpenExisting={openDetails}
           onCancel={() => (selected ? openDetails(selected) : close())}
-        />
-      )}
-      {dialog?.kind === 'filter' && (
-        <FilterPanel
-          filters={filters}
-          albums={onWishes ? wishes : albums}
-          matches={found}
-          onApply={f => {
-            setFilters(f)
-            close()
-          }}
-          onClose={close}
         />
       )}
       {dialog?.kind === 'menu' && (
