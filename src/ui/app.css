@@ -154,3 +154,8 @@ summary { min-height: 44px; padding: 10px 0; }
   padding-right: 36px;
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23808080' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center / 12px;
 }
+
+.tabs button { padding: 0 4px; flex: 1 1 auto; white-space: nowrap; }
+.wide { display: block; width: 100%; margin-bottom: 10px; }
+.note { margin-bottom: 12px; padding: 10px 12px; border-left: 4px solid var(--color-secondary); background: var(--surface); }
+.other-list { padding: 22px var(--right) 10px var(--left); font-size: 19px; }

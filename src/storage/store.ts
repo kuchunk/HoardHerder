@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb'
 import type { Album } from '../domain/album'
 
 export interface StoredCover {
@@ -13,6 +13,11 @@ export interface Store {
   deleteAlbum(id: string): Promise<void>
   addAlbums(albums: Album[], importedAt: string): Promise<void>
   replaceAlbums(albums: Album[], importedAt: string): Promise<void>
+  listWishes(): Promise<Album[]>
+  putWish(a: Album): Promise<void>
+  deleteWish(id: string): Promise<void>
+  /** Stores the album and removes the wish with the same id, together or not at all. */
+  moveWish(a: Album): Promise<void>
   getMeta<T>(key: string): Promise<T | undefined>
   setMeta(key: string, value: unknown): Promise<void>
   getCover(url: string): Promise<StoredCover | undefined>
@@ -23,6 +28,7 @@ export interface Store {
 
 interface Schema extends DBSchema {
   albums: { key: string; value: Album }
+  wishes: { key: string; value: Album }
   covers: { key: string; value: StoredCover }
   meta: { key: string; value: unknown }
 }
@@ -31,12 +37,25 @@ type Db = IDBPDatabase<Schema>
 
 export async function openStore(name = 'hoard-herder'): Promise<Store> {
   const open = () =>
-    openDB<Schema>(name, 1, {
-      upgrade(db) {
-        db.createObjectStore('albums', { keyPath: 'id' })
-        db.createObjectStore('covers', { keyPath: 'url' })
-        db.createObjectStore('meta')
-      },
+    new Promise<Db>((resolve, reject) => {
+      let gaveUp = false
+      openDB<Schema>(name, 2, {
+        upgrade(db, from) {
+          if (from < 1) {
+            db.createObjectStore('albums', { keyPath: 'id' })
+            db.createObjectStore('covers', { keyPath: 'url' })
+            db.createObjectStore('meta')
+          }
+          if (from < 2) db.createObjectStore('wishes', { keyPath: 'id' })
+        },
+        // An older copy of the app is open in another tab and would keep this waiting forever.
+        blocked() {
+          gaveUp = true
+          reject(new Error('Another copy of the app is open.'))
+        },
+        // Lets a newer copy of the app update the storage.
+        blocking: (_current, _blocked, event) => (event.target as IDBDatabase).close(),
+      }).then(db => (gaveUp ? db.close() : resolve(db)), reject)
     })
   let db = await open()
 
@@ -53,15 +72,18 @@ export async function openStore(name = 'hoard-herder'): Promise<Store> {
     }
   }
 
-  /** Albums and import date change together or not at all. */
-  const writeAlbums = (albums: Album[], importedAt: string, clearFirst: boolean) =>
+  type WriteTx<Names extends ('albums' | 'wishes' | 'meta')[]> = IDBPTransaction<Schema, Names, 'readwrite'>
+
+  /** Every write in `work` happens, or none do. */
+  const allOrNothing = <Names extends ('albums' | 'wishes' | 'meta')[]>(
+    names: Names,
+    work: (tx: WriteTx<Names>, writes: Promise<unknown>[]) => void,
+  ) =>
     run(async db => {
-      const tx = db.transaction(['albums', 'meta'], 'readwrite')
+      const tx = db.transaction(names, 'readwrite')
       const writes: Promise<unknown>[] = []
       try {
-        if (clearFirst) writes.push(tx.objectStore('albums').clear())
-        for (const album of albums) writes.push(tx.objectStore('albums').put(album))
-        writes.push(tx.objectStore('meta').put(importedAt, 'lastImport'))
+        work(tx, writes)
         await Promise.all([...writes, tx.done])
       } catch (error) {
         // Aborting rejects every pending write too; only the first error matters.
@@ -75,12 +97,26 @@ export async function openStore(name = 'hoard-herder'): Promise<Store> {
       }
     })
 
+  const writeAlbums = (albums: Album[], importedAt: string, clearFirst: boolean) =>
+    allOrNothing(['albums', 'meta'], (tx, writes) => {
+      if (clearFirst) writes.push(tx.objectStore('albums').clear())
+      for (const album of albums) writes.push(tx.objectStore('albums').put(album))
+      writes.push(tx.objectStore('meta').put(importedAt, 'lastImport'))
+    })
+
   return {
     listAlbums: () => run(db => db.getAll('albums')),
     putAlbum: album => run(async db => void (await db.put('albums', album))),
     deleteAlbum: id => run(db => db.delete('albums', id)),
     addAlbums: (albums, importedAt) => writeAlbums(albums, importedAt, false),
     replaceAlbums: (albums, importedAt) => writeAlbums(albums, importedAt, true),
+    listWishes: () => run(db => db.getAll('wishes')),
+    putWish: wish => run(async db => void (await db.put('wishes', wish))),
+    deleteWish: id => run(db => db.delete('wishes', id)),
+    moveWish: album =>
+      allOrNothing(['albums', 'wishes'], (tx, writes) => {
+        writes.push(tx.objectStore('albums').put(album), tx.objectStore('wishes').delete(album.id))
+      }),
     getMeta: <T>(key: string) => run(db => db.get('meta', key) as Promise<T | undefined>),
     setMeta: (key, value) => run(async db => void (await db.put('meta', value, key))),
     getCover: url => run(db => db.get('covers', url)),

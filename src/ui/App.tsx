@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { cachedConfig, refreshConfig, type AppConfig } from '../config/config'
 import { applyTheme } from '../config/theme'
 import { groupByArtist, type Album } from '../domain/album'
+import { findDuplicate } from '../domain/validate'
 import { exportFileName, exportJson } from '../domain/exportFile'
 import { searchAlbums } from '../domain/search'
 import { useCollection } from '../state/useCollection'
@@ -17,12 +18,17 @@ import { shareFile } from './shareFile'
 import { UpdateBar } from './UpdateBar'
 import { StorageError } from './StorageError'
 
-type Dialog = { kind: 'add' } | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string }
+type Dialog =
+  | { kind: 'add'; to: 'collection' | 'wishes' }
+  | { kind: 'menu' } | { kind: 'import' } | { kind: 'details' | 'edit'; id: string; justPurchased?: boolean }
 
 const TABS = [
   ['covers', 'Covers'],
   ['list', 'List'],
+  ['wishes', 'Wish List'],
 ] as const
+
+type Tab = (typeof TABS)[number][0]
 
 function useConfig(store: Store): AppConfig | undefined {
   const [config, setConfig] = useState<AppConfig>()
@@ -53,14 +59,18 @@ function inIphoneBrowser(): boolean {
 export function App({ store }: { store: Store }) {
   const config = useConfig(store)
   const collection = useCollection(store)
-  const { albums, status } = collection
-  const covers = useCovers(store, albums, status === 'ready')
-  const [tab, setTab] = useState<'covers' | 'list'>('covers')
+  const { albums, wishes, status } = collection
+  const everything = useMemo(() => [...albums, ...wishes], [albums, wishes])
+  const covers = useCovers(store, everything, status === 'ready')
+  const [tab, setTab] = useState<Tab>('covers')
   const [query, setQuery] = useState('')
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const [dialog, setDialog] = useState<Dialog>()
 
-  const groups = useMemo(() => groupByArtist(searchAlbums(albums, query)), [albums, query])
+  const albumGroups = useMemo(() => groupByArtist(searchAlbums(albums, query)), [albums, query])
+  const wishGroups = useMemo(() => groupByArtist(searchAlbums(wishes, query)), [wishes, query])
+  const onWishes = tab === 'wishes'
+  const groups = onWishes ? wishGroups : albumGroups
 
   // While searching every match starts open, so what is remembered there is what was closed.
   const searching = query.trim() !== ''
@@ -77,7 +87,14 @@ export function App({ store }: { store: Store }) {
   )
   const openDetails = useCallback((album: Album) => setDialog({ kind: 'details', id: album.id }), [])
 
-  const selected = dialog && 'id' in dialog ? albums.find(a => a.id === dialog.id) : undefined
+  // A search in one list also shows what the other list has.
+  const otherGroups = !searching ? [] : onWishes ? albumGroups : wishGroups
+
+  const selected = dialog && 'id' in dialog ? everything.find(a => a.id === dialog.id) : undefined
+  const selectedIsWish = selected !== undefined && wishes.includes(selected)
+  const formIsForWish = dialog?.kind === 'add' ? dialog.to === 'wishes' : selectedIsWish
+  const addHere = () => setDialog({ kind: 'add', to: onWishes ? 'wishes' : 'collection' })
+  const addWish = () => setDialog({ kind: 'add', to: 'wishes' })
   const close = () => setDialog(undefined)
   const exportAlbums = () => void shareFile(exportFileName(new Date()), exportJson(albums))
   const { progress } = covers
@@ -111,7 +128,7 @@ export function App({ store }: { store: Store }) {
               </button>
             ))}
           </div>
-          <button className="icon" aria-label="Add album" onClick={() => setDialog({ kind: 'add' })}>
+          <button className="icon" aria-label={onWishes ? 'Add to wish list' : 'Add album'} onClick={addHere}>
             <span aria-hidden="true">+</span>
           </button>
           <button className="icon" aria-label="Menu" onClick={() => setDialog({ kind: 'menu' })}>
@@ -128,8 +145,15 @@ export function App({ store }: { store: Store }) {
         </p>
       )}
       <main>
-        <div id="screen" role="tabpanel" aria-label={tab === 'covers' ? 'Covers' : 'List'}>
-          {albums.length === 0 ? (
+        <div id="screen" role="tabpanel" aria-label={TABS.find(([id]) => id === tab)![1]}>
+          {onWishes && wishes.length === 0 ? (
+            <div className="notice">
+              <p>Your wish list is empty.</p>
+              <button className="primary" onClick={addWish}>
+                Add to wish list
+              </button>
+            </div>
+          ) : !onWishes && albums.length === 0 ? (
             <div className="notice">
               <p>Your collection is empty.</p>
               {inIphoneBrowser() && <p>Add Hoard Herder to your Home Screen first, then import from there.</p>}
@@ -139,15 +163,28 @@ export function App({ store }: { store: Store }) {
             </div>
           ) : groups.length === 0 ? (
             <div className="notice">
-              <p role="status">Not in your collection</p>
-              <button className="primary" onClick={() => setDialog({ kind: 'add' })}>
-                Add album
-              </button>
+              <p role="status">{onWishes ? 'Not on your wish list' : 'Not in your collection'}</p>
+              {!onWishes && (
+                <button className="primary" onClick={addHere}>
+                  Add album
+                </button>
+              )}
+              {otherGroups.length === 0 && (
+                <button className={onWishes ? 'primary' : 'secondary'} onClick={addWish}>
+                  Add to wish list
+                </button>
+              )}
             </div>
-          ) : tab === 'covers' ? (
+          ) : tab !== 'list' ? (
             <CoversScreen groups={groups} store={store} revision={covers.revision} onOpen={openDetails} />
           ) : (
             <ListScreen groups={groups} isOpen={isOpen} onToggle={toggle} onOpen={openDetails} />
+          )}
+          {otherGroups.length > 0 && (
+            <>
+              <h2 className="other-list">{onWishes ? 'In your collection' : 'On your wish list'}</h2>
+              <CoversScreen groups={otherGroups} store={store} revision={covers.revision} onOpen={openDetails} />
+            </>
           )}
         </div>
       </main>
@@ -157,9 +194,25 @@ export function App({ store }: { store: Store }) {
           album={selected}
           store={store}
           revision={covers.revision}
+          wish={
+            selectedIsWish
+              ? {
+                  owned: findDuplicate(albums, selected) !== undefined,
+                  onPurchase: async () => {
+                    await collection.purchase(selected)
+                    setDialog({ kind: 'details', id: selected.id, justPurchased: true })
+                  },
+                  onRemove: async () => {
+                    await collection.removeWish(selected.id)
+                    close()
+                  },
+                }
+              : undefined
+          }
+          justPurchased={dialog.justPurchased}
           onEdit={() => setDialog({ kind: 'edit', id: selected.id })}
           onDelete={async () => {
-            await collection.remove(selected.id)
+            await (selectedIsWish ? collection.removeWish : collection.remove)(selected.id)
             close()
           }}
           onClose={close}
@@ -169,11 +222,13 @@ export function App({ store }: { store: Store }) {
         <AlbumForm
           initial={selected}
           albums={albums}
+          wishes={formIsForWish ? wishes : undefined}
           onSave={async fields => {
-            const saved = await collection.save(fields, selected?.id)
+            const saved = await (formIsForWish ? collection.saveWish : collection.save)(fields, selected?.id)
             if (selected) openDetails(saved)
             else {
               setQuery('')
+              if (formIsForWish) setTab('wishes')
               close()
             }
           }}

@@ -49,3 +49,58 @@ test('recovers when iOS drops the storage connection in the background', async (
   })
   expect((await store.listAlbums()).map(a => a.title)).toEqual(['kept'])
 })
+
+test('updating from the first version keeps the collection', async () => {
+  const name = `store-test-${n++}`
+  const kept = mk({ title: 'kept' })
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(name, 1)
+    request.onerror = () => reject(request.error)
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('albums', { keyPath: 'id' }).put(kept)
+      request.result.createObjectStore('covers', { keyPath: 'url' })
+      request.result.createObjectStore('meta').put('before', 'lastImport')
+    }
+    request.onsuccess = () => {
+      request.result.close()
+      resolve()
+    }
+  })
+  const store = await openStore(name)
+  expect(await store.listAlbums()).toEqual([kept])
+  expect(await store.getMeta('lastImport')).toBe('before')
+  expect(await store.listWishes()).toEqual([])
+})
+
+test('an old copy of the app that is still open gives an error, not a frozen screen', async () => {
+  const name = `store-test-${n++}`
+  const old = await new Promise<IDBDatabase>(resolve => {
+    const request = indexedDB.open(name, 1)
+    request.onsuccess = () => resolve(request.result)
+  })
+  await expect(openStore(name)).rejects.toThrow()
+  old.close()
+})
+
+test('wishes are kept apart from albums, even when albums are replaced', async () => {
+  const store = await fresh()
+  const wish = mk({ title: 'wanted' })
+  await store.putWish(wish)
+  await store.replaceAlbums([mk({ title: 'owned' })], 'now')
+  expect(await store.listWishes()).toEqual([wish])
+  expect((await store.listAlbums()).map(a => a.title)).toEqual(['owned'])
+  await store.deleteWish(wish.id)
+  expect(await store.listWishes()).toEqual([])
+})
+
+test('a wish moves to the albums completely or not at all', async () => {
+  const store = await fresh()
+  const wish = mk({ title: 'wanted' })
+  await store.putWish(wish)
+  await expect(store.moveWish({ ...wish, extra: { bad: () => 1 } })).rejects.toThrow()
+  expect(await store.listWishes()).toEqual([wish])
+  expect(await store.listAlbums()).toEqual([])
+  await store.moveWish(wish)
+  expect(await store.listWishes()).toEqual([])
+  expect(await store.listAlbums()).toEqual([wish])
+})

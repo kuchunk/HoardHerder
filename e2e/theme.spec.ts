@@ -56,7 +56,7 @@ test('light text on a dark background is readable everywhere', async ({ context,
   await importSample(page)
   const readable = async (selector: string) => expect(await contrast(page, selector), selector).toBeGreaterThan(4.5)
   for (const selector of ['h1', 'input[type=search]', '.cover-title', '.artist-header']) await readable(selector)
-  await page.getByRole('tab', { name: 'List' }).click()
+  await page.getByRole('tab', { name: 'List', exact: true }).click()
   await page.getByRole('button', { name: /^Night Bus/ }).click()
   await readable('.rows button')
   await page.getByRole('button', { name: 'Add album' }).click()

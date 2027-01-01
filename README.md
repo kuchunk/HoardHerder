@@ -21,6 +21,14 @@ App: https://kuchunk.github.io/HoardHerder/
 
 Two albums are the same if artist and title match, ignoring capitals, extra spaces and apostrophe style.
 
+## Wish list
+
+The **Wish List** tab keeps albums you want but don't have yet. Tap **+** there to add one. When you buy it, open it and tap **Purchased**: it moves to your collection with all its details.
+
+Searching your collection also shows matches from your wish list, and the other way around. Importing never changes the wish list.
+
+**The wish list is not included in exports. Deleting the app deletes it for good.**
+
 ## Back up
 
 Tap **⋯**, then **Export**. The file uses the same format as the import.

@@ -6,6 +6,8 @@ import { Modal } from './Modal'
 interface Props {
   initial?: Album
   albums: Album[]
+  /** Given when the form is for the wish list. */
+  wishes?: Album[]
   onSave(f: AlbumFields): Promise<void>
   onOpenExisting(a: Album): void
   onCancel(): void
@@ -13,7 +15,7 @@ interface Props {
 
 const RATINGS = Array.from({ length: 11 }, (_, i) => String(i / 2))
 
-export function AlbumForm({ initial, albums, onSave, onOpenExisting, onCancel }: Props) {
+export function AlbumForm({ initial, albums, wishes, onSave, onOpenExisting, onCancel }: Props) {
   const start = useMemo(() => Object.fromEntries(FIELDS.map(f => [f, initial?.[f] ?? ''])) as AlbumFields, [initial])
   const [fields, setFields] = useState(start)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -21,14 +23,14 @@ export function AlbumForm({ initial, albums, onSave, onOpenExisting, onCancel }:
   const [state, setState] = useState<'editing' | 'saving' | 'failed' | 'discard'>('editing')
   const form = useRef<HTMLFormElement>(null)
   const id = useId()
-  const genres = useMemo(() => [...new Set(albums.map(a => a.genre).filter(Boolean))].sort(), [albums])
+  const genres = useMemo(() => [...new Set([...albums, ...(wishes ?? [])].map(a => a.genre).filter(Boolean))].sort(), [albums, wishes])
 
   const close = () => (FIELDS.some(f => fields[f] !== start[f]) ? setState('discard') : onCancel())
 
   async function submit() {
     const trimmed = Object.fromEntries(FIELDS.map(f => [f, fields[f].trim()])) as AlbumFields
     const found = validateAlbum(trimmed)
-    const same = findDuplicate(albums, trimmed, initial?.id)
+    const same = findDuplicate([...albums, ...(wishes ?? [])], trimmed, initial?.id)
     setErrors(found)
     setDuplicate(same)
     const firstBad = FIELDS.find(f => found[f])
@@ -71,7 +73,7 @@ export function AlbumForm({ initial, albums, onSave, onOpenExisting, onCancel }:
   const ratings = fields.rating && !RATINGS.includes(fields.rating) ? [fields.rating, ...RATINGS] : RATINGS
 
   return (
-    <Modal title={initial ? 'Edit album' : 'Add album'} onClose={close}>
+    <Modal title={initial ? 'Edit album' : wishes ? 'Add to wish list' : 'Add album'} onClose={close}>
       <form
         ref={form}
         noValidate
@@ -104,7 +106,7 @@ export function AlbumForm({ initial, albums, onSave, onOpenExisting, onCancel }:
 
         {duplicate && (
           <div className="warning" role="alert">
-            <p>You already have this album</p>
+            <p>{wishes?.includes(duplicate) ? 'This album is already on your wish list' : 'You already have this album'}</p>
             <button type="button" className="secondary" onClick={() => onOpenExisting(duplicate)}>
               Open it
             </button>

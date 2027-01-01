@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function Menu({ collection, covers, onImport, onExport, onClose }: Props) {
-  const { albums, lastImport } = collection
+  const { albums, wishes, lastImport } = collection
   const failed = covers.progress?.failed ?? 0
   return (
     <Modal title="Menu" onClose={onClose}>
@@ -20,6 +20,10 @@ export function Menu({ collection, covers, onImport, onExport, onClose }: Props)
         <div>
           <dt>Collection</dt>
           <dd>{countLabel(albums.length)}</dd>
+        </div>
+        <div>
+          <dt>Wish list</dt>
+          <dd>{countLabel(wishes.length)}</dd>
         </div>
         <div>
           <dt>Last import</dt>
